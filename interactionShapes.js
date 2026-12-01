@@ -20,7 +20,7 @@ module.exports = function (registry) {
       // Legacy base properties are shared; merge computed context into a copy.
       const properties = { ...block._properties, ...block.computedStates }
       const candidates = (metadataIndices[name]?.[block.metadata] || []).filter(index => {
-        const native = data.stateProperties[name][index]
+        const native = data.stateProperties?.[name]?.[index] ?? {}
         return Object.entries(properties).every(([key, value]) => !Object.hasOwn(native, key) || native[key] === String(value))
       })
       if (!candidates.length) return block.shapes
