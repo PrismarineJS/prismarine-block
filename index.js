@@ -258,8 +258,16 @@ function provider (registry, { Biome, version }) {
 
     static fromString (str, biomeId) {
       if (str.startsWith('minecraft:')) str = str.substring(10)
-      const name = str.split('[', 1)[0]
-      const propertiesStr = str.slice(name.length + 1, -1).split(',')
+      const bracketIndex = str.indexOf('[')
+      if (bracketIndex === -1) {
+        return Block.fromProperties(str, {}, biomeId)
+      }
+      const name = str.slice(0, bracketIndex)
+      const rawProperties = str.slice(bracketIndex + 1, -1)
+      if (rawProperties.length === 0) {
+        return Block.fromProperties(name, {}, biomeId)
+      }
+      const propertiesStr = rawProperties.split(',')
       if (!str.includes('["')) {
         // Example state: `minecraft:candle[lit=true]` -> candle, {lit: "true"}
         return Block.fromProperties(name, Object.fromEntries(propertiesStr.map(property => property.split('='))), biomeId)
