@@ -219,6 +219,15 @@ describe('fromString', () => {
       expect(block.getProperties().lit).toBeTruthy()
     })
   }
+
+  for (const version of ['1.8.8', '1.12.2', '1.20']) {
+    it(`handles block strings without properties on ${version}`, () => {
+      const Block = require('..')(version)
+      expect(Block.fromString('minecraft:stone', 0).name).toBe('stone')
+      expect(Block.fromString('stone', 0).name).toBe('stone')
+      expect(Block.fromString('minecraft:stone[]', 0).name).toBe('stone')
+    })
+  }
 })
 
 describe('Block hash computation', () => {
