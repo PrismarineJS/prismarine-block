@@ -13,13 +13,25 @@ function signPC (registry) {
   const ChatMessage = require('prismarine-chat')(registry.version.minecraftVersion)
   const noMoreJson = registry.version['>=']('1.21.5')
 
+  function toPlainLine (line) {
+    if (typeof line === 'string') return line
+    if (typeof line?.toJSON === 'function') return new ChatMessage(line.toJSON()).toString()
+    if (typeof line === 'object' && line !== null) {
+      if (line.toString !== Object.prototype.toString && typeof line.toString === 'function') {
+        return line.toString()
+      }
+      return new ChatMessage(line).toString()
+    }
+    return String(line ?? '')
+  }
+
   function toJsonArray (text) {
     if (typeof text === 'string') {
       if (noMoreJson) return text.split('\n')
       return text.split('\n').map(line => JSON.stringify({ text: line }))
     }
     if (Array.isArray(text)) {
-      if (noMoreJson) return text
+      if (noMoreJson) return text.map(toPlainLine)
       return text.map(t =>
         t?.toJSON
           ? JSON.stringify(t.toJSON())
@@ -55,12 +67,12 @@ function signPC (registry) {
       back_text: nbt.comp({
         has_glowing_text: nbt.byte(0),
         color: nbt.string('black'),
-        messages: nbt.list(nbt.string(noMoreJson ? '' : ['{"text":""}']))
+        messages: nbt.list(nbt.string([noMoreJson ? '' : '{"text":""}']))
       }),
       front_text: nbt.comp({
         has_glowing_text: nbt.byte(0),
         color: nbt.string('black'),
-        messages: nbt.list(nbt.string(noMoreJson ? '' : ['{"text":""}']))
+        messages: nbt.list(nbt.string([noMoreJson ? '' : '{"text":""}']))
       })
     })
   }
@@ -69,21 +81,29 @@ function signPC (registry) {
     const messages = toJsonArray(text)
     initSignEntity(block)
     deepMerge(block.entity, defaultSignNbt())
-    block.entity.value[side].value.messages.value.value = messages
+    block.entity.value[side].value.messages = nbt.list(nbt.string(messages))
   }
 
   function getMultiSideSignText (block, side) {
     if (!block.entity) return ''
-    const messages = block.entity?.value?.[side]?.value?.messages?.value?.value
-    if (!messages) return ''
-    return noMoreJson
-      ? messages.join('\n')
-      : messages.map(text => {
-        const parsed = JSON.parse(text)
-        return typeof parsed === 'string'
-          ? parsed
-          : new ChatMessage(parsed).toString()
+    const messagesTag = block.entity?.value?.[side]?.value?.messages?.value
+    const messages = messagesTag?.value
+    if (!Array.isArray(messages)) return ''
+    if (noMoreJson) {
+      return messages.map(entry => {
+        if (typeof entry === 'string') return entry
+        if (messagesTag.type && messagesTag.type !== 'string' && messagesTag.type !== 'end') {
+          return ChatMessage.fromNotch({ type: messagesTag.type, value: entry }).toString()
+        }
+        return toPlainLine(entry)
       }).join('\n')
+    }
+    return messages.map(text => {
+      const parsed = JSON.parse(text)
+      return typeof parsed === 'string'
+        ? parsed
+        : new ChatMessage(parsed).toString()
+    }).join('\n')
   }
 
   function setLegacySignText (block, text) {
