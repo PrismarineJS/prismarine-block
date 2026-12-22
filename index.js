@@ -201,10 +201,15 @@ function provider (registry, { Biome, version }) {
       if (this.name.includes('sign')) {
         mergeObject(this, blockMethods.sign)
       }
+    }
 
-      if (blockEnum && registry.supportFeature('blockHashes')) {
-        this.hash = Block.getHash(this.name, this._properties)
-      }
+    // Worked out when it is asked for, not for every block made: writing a block's NBT and hashing it costs several
+    // times what the rest of the block does, and a search of the world makes hundreds of thousands of blocks.
+    get hash () {
+      if (!registry.blocksByStateId[this.stateId] || !registry.supportFeature('blockHashes')) return undefined
+      // getProperties() adds the computed states (waterlogged) to these, which are no part of the block's own state.
+      const states = Object.entries(this._properties).filter(([name]) => !(name in this.computedStates))
+      return Block.getHash(this.name, Object.fromEntries(states))
     }
 
     static fromStateId (stateId, biomeId) {
