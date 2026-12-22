@@ -236,5 +236,11 @@ describe('Block hash computation', () => {
       const block = Block.fromString('minecraft:stone', 0)
       expect(block.hash).toBe(-1177000405)
     })
+    it('is of the block\'s own state, whatever was computed for it since', function () {
+      const block = Block.fromString('minecraft:planks', 0)
+      block.computedStates.waterlogged = true
+      expect(block.getProperties().waterlogged).toBe(true)
+      expect(block.hash).toBe(1835335165)
+    })
   }
 })
